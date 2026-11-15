@@ -24,15 +24,15 @@ android {
 
     defaultConfig {
         applicationId "tw.fatminmin.xposed.minminguard.next"
-        minSdk 21
+        minSdk 26
         targetSdk 36
-        versionCode 72
-        versionName "3.0.0"
+        versionCode 73
+        versionName "3.1.0"
     }
 
     buildTypes {
         release {
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             /* Sign with the real release key when the signing secrets are present
                (set in CI); otherwise produce an unsigned APK that CI signs with
                uber-apk-signer, matching the historical flow. */
@@ -63,11 +63,14 @@ android {
 }
 
 dependencies {
-    // Xposed API (API level 93 / LSPosed-compatible). Vendored as a jar because the
-    // api.lsposed.org maven is unreliable; the real implementation is provided by
-    // LSPosed / Vector / Xposed at runtime. compileOnly only - the API classes must
-    // NEVER be bundled into the module APK or they would shadow the framework's own.
-    compileOnly files('libs/api-93.jar')
+    // Modern LSPosed / libxposed API (API 102).
+    // api is compileOnly because the implementation is provided by LSPosed / Vector at runtime.
+    // service is bundled (implementation) so the module UI can communicate with the framework
+    // and sync RemotePreferences.
+    compileOnly 'io.github.libxposed:api:102.0.0'
+    implementation 'io.github.libxposed:service:102.0.1'
+    implementation 'androidx.annotation:annotation:1.9.1'
+
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'androidx.legacy:legacy-support-v4:1.0.0'
     implementation 'androidx.cardview:cardview:1.0.0'
@@ -80,7 +83,7 @@ dependencies {
     implementation 'com.github.apl-devs:appintro:v4.2.3'
     implementation 'de.greenrobot:greendao:2.0.0'
 
-    //Glide
+    // Glide
     implementation 'com.github.bumptech.glide:glide:4.16.0'
     annotationProcessor 'com.github.bumptech.glide:compiler:4.16.0'
 }

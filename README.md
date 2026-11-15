@@ -35,11 +35,10 @@ How it works:
 
 ## Compatibility
 
-- **Android 5.0 – 17 (API 21 – 37)**, built against Android 17 (compileSdk 37, targetSdk 36).
-- **Framework**: any Xposed-compatible runtime:
-  - **LSPosed** (API 93+) – recommended
-  - **Vector** (the actively maintained LSPosed successor by JingMatrix, API 93+)
-  - Legacy Xposed (API 82+) and EdXposed
+- **Android 8.0 – 17 (API 26 – 37)**, built against Android 17 (`compileSdk 37`, `targetSdk 36`, `minSdk 26`).
+- **Framework**: modern `libxposed` API 101/102 compatible runtimes:
+  - **LSPosed** (`libxposed` API 101 / 102)
+  - **Vector** (the actively maintained LSPosed successor by JingMatrix, `libxposed` API 101 / 102)
 - **Root managers**: Magisk, **KernelSU** and **APatch**.
 
 ### KernelSU / APatch notes
@@ -89,7 +88,7 @@ for a new network is a small, self-contained task:
     for the SDK's package root (e.g. `com.something.sdk.ads`). Identify the **banner view class**
     (e.g. `...AdView`) and the **loading/showing methods** (`loadAd`, `showInterstitial`, ...).
 2.  **Create a blocker class** in
-    `app/src/main/java/tw/fatminmin/xposed/minminguard.next/blocker/adnetwork/`, extending `Blocker`.
+    `app/src/main/java/tw/fatminmin/xposed/minminguard/next/blocker/adnetwork/`, extending `Blocker`.
 3.  **Register it** in the `blockers` array in `Main.java`.
 4.  **Build, install, enable, and test** in LSPosed (see below).
 
@@ -97,7 +96,7 @@ for a new network is a small, self-contained task:
 
 ```java
 public abstract class Blocker {
-    abstract public boolean handleLoadPackage(final String packageName, XC_LoadPackage.LoadPackageParam lpparam);
+    abstract public boolean handleLoadPackage(final String packageName, PackageReadyParam lpparam);
     abstract public String getBanner();
     abstract public String getBannerPrefix();
     public String getName() { return getClass().getSimpleName(); }
@@ -135,7 +134,7 @@ public class Flurry extends Blocker {
   @Override public String getBannerPrefix() { return BANNER_PREFIX; }
   @Override public String getBanner() { return BANNER; }
 
-  public boolean handleLoadPackage(final String packageName, LoadPackageParam lpparam) {
+  public boolean handleLoadPackage(final String packageName, PackageReadyParam lpparam) {
     boolean result = false;
     result |= ApiBlocking.removeBanner(packageName, BANNER, "displayAd", lpparam);
     result |= ApiBlocking.blockAdFunction(packageName, BANNER, "fetchAd", lpparam);
@@ -178,11 +177,7 @@ Requirements: JDK 17, Android SDK with platform **android-37** (Android 17).
 ./gradlew assembleRelease        # release APK (unsigned, sign with uber-apk-signer)
 ```
 
-The Xposed API (`de.robv.android.xposed`, API 93) is compiled from the
-[XposedBridge](https://github.com/rovo89/XposedBridge) sources and vendored at
-`app/libs/api-93.jar` – the `api.lsposed.org` maven is frequently offline, so the jar is checked in
-to keep the build hermetic. It is a compile-time stub; the real implementation comes from the
-framework at runtime.
+The module uses the modern [libxposed API](https://github.com/libxposed/api) (`io.github.libxposed:api:102.0.0`, `compileOnly`) and [libxposed Service](https://github.com/libxposed/service) (`io.github.libxposed:service:102.0.1`, `implementation`) from Maven Central, with module metadata declared in `app/src/main/resources/META-INF/xposed/` (`java_init.list`, `module.prop`, `scope.list`).
 
 ## Legal and Licensing
 

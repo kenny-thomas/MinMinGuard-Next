@@ -1,0 +1,29 @@
+package tw.fatminmin.xposed.minminguard.next.blocker.adnetwork;
+
+import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam;
+import tw.fatminmin.xposed.minminguard.next.blocker.ApiBlocking;
+import tw.fatminmin.xposed.minminguard.next.blocker.Blocker;
+
+public class Madvertise extends Blocker
+{
+    private static final String BANNER = "de.madvertise.android.sdk.MadvertiseMraidView";
+    private static final String BANNER_PREFIX = "de.madvertise.android.sdk";
+
+    @Override
+    public boolean handleLoadPackage(final String packageName, PackageReadyParam lpparam)
+    {
+        return ApiBlocking.removeBanner(packageName, BANNER, "loadAd", lpparam);
+    }
+
+    @Override
+    public String getBannerPrefix()
+    {
+        return BANNER_PREFIX;
+    }
+
+    @Override
+    public String getBanner()
+    {
+        return BANNER;
+    }
+}

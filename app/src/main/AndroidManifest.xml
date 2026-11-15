@@ -22,6 +22,7 @@
             android:allowBackup="true"
             android:icon="@mipmap/ic_launcher"
             android:label="@string/app_name"
+            android:description="@string/app_description"
             android:theme="@style/AppTheme">
 
         <activity
@@ -63,21 +64,5 @@
                 android:authorities="tw.fatminmin.xposed.minminguard.next"
                 android:enabled="true"
                 android:exported="true"/>
-
-        <meta-data
-                android:name="xposedmodule"
-                android:value="true"/>
-        <meta-data
-                android:name="xposedminversion"
-                android:value="82"/>
-        <meta-data
-                android:name="xposeddescription"
-                android:value="Ads blocker"/>
-        <meta-data
-                android:name="xposedsharedprefs"
-                android:value="true"/>
-        <meta-data
-                android:name="xposedscope"
-                android:value="android\ntw.fatminmin.xposed.minminguard.next"/>
     </application>
 </manifest>
