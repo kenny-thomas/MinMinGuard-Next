@@ -190,3 +190,6 @@ original MinMinGuard project by fatminmin, which was also GPL-3.0.
 ## Legacy compatibility candidate
 
 Version 3.1.2 uses the legacy Xposed API 93, not libxposed 101/102. Enable the module for itself and one nonessential target, restart MinMinGuard, choose Blacklist and enable the target, then force-stop and reopen the target. Settings use LSPosed New XSharedPreferences, with private UI preferences. If policy cannot be read, hooks are skipped; no system-server permission changes are made. Statistics may be unavailable if the target cannot see the provider. Existing app ID is preserved; do not change the signer. Actual on-device compatibility remains to be verified.
+
+### Activation diagnostics (3.1.3)
+The status panel distinguishes a real manager self callback from the framework version and whether LSPosed permits shared settings access. A missing self callback is not proof that target hooks failed. Long-press the status text to copy it. After enabling one ordinary target in LSPosed and in MinMinGuard, force-stop and reopen it. In the LSPosed Modules log, search for `MinMinGuard 3.1.3` and check `handleLoadPackage`, policy readability, and completed hook setup. A skipped/unreadable policy is not success. The framework remains unchanged.

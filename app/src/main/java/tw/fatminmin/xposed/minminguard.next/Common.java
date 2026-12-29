@@ -83,8 +83,11 @@ public class Common
         Context storage = ContextCompat.createDeviceProtectedStorageContext(context);
         if (storage == null) storage = context;
         try {
-            return storage.getSharedPreferences(MOD_PREFS, Context.MODE_WORLD_READABLE);
+            SharedPreferences prefs = storage.getSharedPreferences(MOD_PREFS, Context.MODE_WORLD_READABLE);
+            RuntimeStatus.sharedPreferencesModeAllowed = true;
+            return prefs;
         } catch (SecurityException inactive) {
+            RuntimeStatus.sharedPreferencesModeAllowed = false;
             return storage.getSharedPreferences(MOD_PREFS, Context.MODE_PRIVATE);
         }
     }

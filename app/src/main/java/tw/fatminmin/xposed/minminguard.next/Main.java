@@ -16,7 +16,6 @@ import java.util.zip.ZipFile;
 import de.robv.android.xposed.IXposedHookLoadPackage;
 import de.robv.android.xposed.IXposedHookZygoteInit;
 import de.robv.android.xposed.XC_MethodHook;
-import de.robv.android.xposed.XC_MethodReplacement;
 import de.robv.android.xposed.XSharedPreferences;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
@@ -136,10 +135,11 @@ public class Main implements IXposedHookZygoteInit, IXposedHookLoadPackage
         {
             xposedVersionCode = XposedBridge.getXposedVersion();
         }
-        catch (Exception e)
+        catch (Throwable e)
         {
-            xposedVersionCode = XposedBridge.XPOSED_BRIDGE_VERSION;
+            xposedVersionCode = 93;
         }
+        XposedBridge.log("MinMinGuard 3.1.3: initZygote, legacy API " + xposedVersionCode);
 
         MODULE_PATH = startupParam.modulePath;
 
@@ -200,9 +200,17 @@ public class Main implements IXposedHookZygoteInit, IXposedHookLoadPackage
     public void handleLoadPackage(final LoadPackageParam lpparam)
     {
         final String packageName = lpparam.packageName;
+        XposedBridge.log("MinMinGuard 3.1.3: handleLoadPackage " + packageName
+                + ", firstApplication=" + lpparam.isFirstApplication);
         if (MY_PACKAGE_NAME.equals(packageName)) {
-            XposedHelpers.findAndHookMethod("tw.fatminmin.xposed.minminguard.next.blocker.Util",
-                    lpparam.classLoader, "xposedEnabled", XC_MethodReplacement.returnConstant(true));
+            try {
+                Class<?> status = XposedHelpers.findClass(RuntimeStatus.class.getName(), lpparam.classLoader);
+                XposedHelpers.setStaticIntField(status, "reportedApi", xposedVersionCode != null ? xposedVersionCode : -1);
+                XposedHelpers.setStaticBooleanField(status, "selfHookObserved", true);
+                XposedBridge.log("MinMinGuard 3.1.3: manager self callback recorded");
+            } catch (Throwable t) {
+                XposedBridge.log("MinMinGuard 3.1.3: self callback failed: " + t);
+            }
             return;
         }
         // Never modify package permissions or install hooks in system_server.
@@ -218,7 +226,9 @@ public class Main implements IXposedHookZygoteInit, IXposedHookLoadPackage
                             XposedBridge.log("MinMinGuard: prefs unavailable for " + packageName + "; skipping hooks");
                             return;
                         }
-                        if (!isEnabled(pref, packageName)) return;
+                        boolean enabled = isEnabled(pref, packageName);
+                        XposedBridge.log("MinMinGuard 3.1.3: policy readable; target " + packageName + " enabled=" + enabled);
+                        if (!enabled) return;
                         Util.DEBUG = pref.getBoolean(Common.KEY_DEBUG_LOG, Util.DEBUG);
                         Util.setCurrentApplication((Application) param.thisObject);
                         ApiBlocking.handle(packageName, lpparam, param);
@@ -226,6 +236,7 @@ public class Main implements IXposedHookZygoteInit, IXposedHookLoadPackage
                         NameBlocking.nameBasedBlocking(packageName, lpparam);
                         ActivityBlocking.blockInterstitialActivities(packageName, lpparam);
                         if (pref.getBoolean(packageName + "_url", false)) UrlFiltering.removeWebViewAds(packageName, lpparam);
+                        XposedBridge.log("MinMinGuard 3.1.3: completed hook setup for " + packageName);
                     } catch (Throwable t) {
                         XposedBridge.log("MinMinGuard: " + packageName + ": " + t);
                     }

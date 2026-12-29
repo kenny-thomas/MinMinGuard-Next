@@ -17,7 +17,7 @@ import com.google.android.material.snackbar.Snackbar;
 import tw.fatminmin.xposed.minminguard.next.Common;
 import tw.fatminmin.xposed.minminguard.next.FrameworkInfo;
 import tw.fatminmin.xposed.minminguard.next.R;
-import tw.fatminmin.xposed.minminguard.next.blocker.Util;
+import tw.fatminmin.xposed.minminguard.next.RuntimeStatus;
 import tw.fatminmin.xposed.minminguard.next.ui.MainActivity;
 import tw.fatminmin.xposed.minminguard.next.ui.adapter.AppsAdapter;
 import tw.fatminmin.xposed.minminguard.next.ui.models.AppDetails;
@@ -117,12 +117,16 @@ public class MainFragment extends Fragment
 
         RecyclerView mRecyclerView = view.findViewById(R.id.recycler_view);
 
-        if (!Util.xposedEnabled())
-        {
+        if (!RuntimeStatus.selfHookObserved) {
+            mTxtXposedEnabled.setText("Module self callback not confirmed. Check the target app and LSPosed Modules log.");
             mTxtXposedEnabled.setVisibility(View.VISIBLE);
+        } else {
+            mTxtXposedEnabled.setVisibility(View.GONE);
         }
-
-        mTxtRuntime.setText(FrameworkInfo.describe(getActivity()));
+        String diagnostics = "MinMinGuard Next 3.1.3 (legacy)\n" + FrameworkInfo.describe(getActivity())
+                + "\n" + RuntimeStatus.describe();
+        mTxtRuntime.setText(diagnostics);
+        mTxtRuntime.setTextIsSelectable(true);
 
         /* setup apply button (always visible; clicking re-applies this tab's mode) */
         mBtnMode.setOnClickListener(btnModeClick);
