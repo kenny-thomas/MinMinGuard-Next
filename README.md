@@ -35,7 +35,7 @@ How it works:
 
 ## Compatibility
 
-- **Android 8.0 – 17 (API 26 – 37)**, built against Android 16 (`compileSdk 36`, `targetSdk 36`, `minSdk 26`).
+- **Android 8.0 – 17 (API 26 – 37)**, built against Android 17 (`compileSdk 37.0`, `targetSdk 36`, `minSdk 26`).
 - **Framework**: modern `libxposed` API 102 compatible runtimes:
   - **LSPosed** (`libxposed` API 102)
   - **Vector** (the actively maintained LSPosed successor by JingMatrix, `libxposed` API 102)
@@ -168,7 +168,7 @@ public static Blocker[] blockers = {
 
 ## Building
 
-Requirements: JDK 17, Android SDK with platform **android-36** (Android 16).
+Requirements: JDK 17, Android SDK with platform **android-37.0** (Android 17).
 
 ```bash
 ./gradlew assembleDebug          # debug APK
