@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+javac -d "$tmp" app/src/main/java/tw/fatminmin/xposed/minminguard.next/FilterPolicy.java tests/FilterPolicyTest.java app/src/main/java/tw/fatminmin/xposed/minminguard.next/blocker/returntypes/HookReturnValue.java tests/HookReturnValueTest.java
+java -cp "$tmp" tw.fatminmin.xposed.minminguard.next.FilterPolicyTest
+java -cp "$tmp" tw.fatminmin.xposed.minminguard.next.blocker.returntypes.HookReturnValueTest

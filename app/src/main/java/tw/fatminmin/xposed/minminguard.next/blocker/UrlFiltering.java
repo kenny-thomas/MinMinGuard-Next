@@ -1,5 +1,6 @@
 package tw.fatminmin.xposed.minminguard.next.blocker;
 
+import tw.fatminmin.xposed.minminguard.next.blocker.returntypes.HookReturnValue;
 import android.view.View;
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XC_MethodHook.MethodHookParam;
@@ -35,7 +36,7 @@ public final class UrlFiltering
                     adExist = urlFiltering(url, "", param, packageName);
                     if (adExist)
                     {
-                        param.setResult(new Object());
+                        param.setResult(HookReturnValue.returnDefaultOrResult(param.method, null, false));
                     }
                 }
             });
@@ -51,7 +52,7 @@ public final class UrlFiltering
                     adExist = urlFiltering("", data, param, packageName);
                     if (adExist)
                     {
-                        param.setResult(new Object());
+                        param.setResult(HookReturnValue.returnDefaultOrResult(param.method, null, false));
                     }
                 }
             });
@@ -66,7 +67,7 @@ public final class UrlFiltering
                     adExist = urlFiltering(url, data, param, packageName);
                     if (adExist)
                     {
-                        param.setResult(new Object());
+                        param.setResult(HookReturnValue.returnDefaultOrResult(param.method, null, false));
                     }
                 }
             });
@@ -105,7 +106,7 @@ public final class UrlFiltering
                 Util.log(packageName, "Detect " + packageName + " load url from " + adUrl);
 
                 ViewBlocking.removeAdView(packageName, (View) param.thisObject);
-                param.setResult(new Object());
+                param.setResult(HookReturnValue.returnDefaultOrResult(param.method, null, false));
 
                 return true;
             }
@@ -128,7 +129,7 @@ public final class UrlFiltering
             {
                 Util.log(packageName, "Detect " + packageName + " load data from " + adUrl);
                 ViewBlocking.removeAdView(packageName, (View) param.thisObject);
-                param.setResult(new Object());
+                param.setResult(HookReturnValue.returnDefaultOrResult(param.method, null, false));
 
                 return true;
             }

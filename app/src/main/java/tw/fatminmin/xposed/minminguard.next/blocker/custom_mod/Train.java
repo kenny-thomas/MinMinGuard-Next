@@ -1,5 +1,6 @@
 package tw.fatminmin.xposed.minminguard.next.blocker.custom_mod;
 
+import tw.fatminmin.xposed.minminguard.next.blocker.returntypes.HookReturnValue;
 import android.view.View;
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedHelpers;
@@ -34,7 +35,7 @@ final class Train
 
                 Util.log(pkg, "Prevent WSAdBanner setWSAdListener " + pkg);
 
-                param.setResult(new Object());
+                param.setResult(HookReturnValue.returnDefaultOrResult(param.method, null, false));
             }
         });
     }

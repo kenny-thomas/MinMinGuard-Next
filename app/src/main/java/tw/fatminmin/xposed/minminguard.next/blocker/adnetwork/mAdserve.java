@@ -1,5 +1,6 @@
 package tw.fatminmin.xposed.minminguard.next.blocker.adnetwork;
 
+import tw.fatminmin.xposed.minminguard.next.blocker.returntypes.HookReturnValue;
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
@@ -29,7 +30,7 @@ public class mAdserve extends Blocker
                 {
                     Util.log(packageName, "Detect mAdserve InAppWebView constructor in " + packageName);
 
-                    param.setResult(new Object());
+                    param.setResult(HookReturnValue.returnDefaultOrResult(param.method, null, false));
                 }
             });
 

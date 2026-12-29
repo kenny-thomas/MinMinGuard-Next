@@ -1,5 +1,6 @@
 package tw.fatminmin.xposed.minminguard.next.blocker;
 
+import tw.fatminmin.xposed.minminguard.next.blocker.returntypes.HookReturnValue;
 import android.util.Log;
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
@@ -42,7 +43,7 @@ public final class HostBlock
                 if (Main.patterns.contains(host))
                 {
                     param.args[0] = null;
-                    param.setResult(new Object());
+                    param.setResult(HookReturnValue.returnDefaultOrResult(param.method, null, false));
                 }
             }
         });
@@ -57,7 +58,7 @@ public final class HostBlock
                 if (Main.patterns.contains(host))
                 {
                     Log.d("inet_before_host", host);
-                    param.setResult(new Object());
+                    param.setResult(HookReturnValue.returnDefaultOrResult(param.method, null, false));
                     param.setThrowable(new UnknownHostException(UNABLE_TO_RESOLVE_HOST));
                 }
             }
@@ -70,7 +71,7 @@ public final class HostBlock
                 if (Main.patterns.contains(host))
                 {
                     Log.d("inet_after_host", host);
-                    param.setResult(new Object());
+                    param.setResult(HookReturnValue.returnDefaultOrResult(param.method, null, false));
                     param.setThrowable(new UnknownHostException(UNABLE_TO_RESOLVE_HOST));
                 }
             }
@@ -91,7 +92,7 @@ public final class HostBlock
                 {
                     Log.d("inet_before_host", host);
                     param.args[0] = "localhost";
-                    param.setResult(new Object());
+                    param.setResult(HookReturnValue.returnDefaultOrResult(param.method, null, false));
                     param.setThrowable(new UnknownHostException(UNABLE_TO_RESOLVE_HOST));
                 }
             }

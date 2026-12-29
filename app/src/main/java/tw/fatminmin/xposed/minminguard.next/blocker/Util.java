@@ -63,8 +63,13 @@ public final class Util
         }
     }
 
+    private static volatile Application currentApplication;
+
+    public static void setCurrentApplication(Application app) { currentApplication = app; }
+
     public static Application getCurrentApplication()
     {
+        if (currentApplication != null) return currentApplication;
         try
         {
             return AndroidAppHelper.currentApplication();

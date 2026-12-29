@@ -38,7 +38,6 @@ import java.util.Collections;
 import java.util.Comparator;
 
 import tw.fatminmin.xposed.minminguard.next.Common;
-import tw.fatminmin.xposed.minminguard.next.PrefFileManager;
 import tw.fatminmin.xposed.minminguard.next.R;
 import tw.fatminmin.xposed.minminguard.next.ui.adapter.ModeFragmentAdapter;
 import tw.fatminmin.xposed.minminguard.next.ui.dialog.SettingsDialogFragment;
@@ -90,26 +89,22 @@ public class MainActivity extends AppCompatActivity
     private ActionBarDrawerToggle mToggle;
     private ProgressDialog progressDialog;
     private SwipeRefreshLayout swipeRefreshLayout;
-    private PrefFileManager prefFileManager;
 
     @Override
     public void attachBaseContext(Context newBase)
     {
         super.attachBaseContext(newBase);
-        prefFileManager = PrefFileManager.getInstance(this);
     }
 
     @Override
     protected void onStart()
     {
         super.onStart();
-        prefFileManager.onResume();
     }
 
     @Override
     protected void onStop()
     {
-        prefFileManager.onPause();
         super.onStop();
     }
 
@@ -144,13 +139,12 @@ public class MainActivity extends AppCompatActivity
         }
 
         super.onCreate(savedInstanceState);
-        prefFileManager.fixFolderPermissionsAsync();
 
         Context ctx = ContextCompat.createDeviceProtectedStorageContext(this);
         if (ctx == null) ctx = this;
 
         uiPref = getSharedPreferences(Common.UI_PREFS, Common.getPrefMode());
-        modPref = ctx.getSharedPreferences(Common.MOD_PREFS, Common.getPrefMode());
+        modPref = Common.getModPrefs(ctx);
 
         progressDialog = new ProgressDialog(this, R.style.MainSpinnerDialogStyle);
         progressDialog.setProgressStyle(ProgressDialog.STYLE_SPINNER);

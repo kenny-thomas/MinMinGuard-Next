@@ -1,5 +1,6 @@
 package tw.fatminmin.xposed.minminguard.next.blocker.adnetwork;
 
+import tw.fatminmin.xposed.minminguard.next.blocker.returntypes.HookReturnValue;
 import android.view.View;
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
@@ -46,7 +47,7 @@ public class Onelouder extends Blocker
                     Util.log(packageName, "Detect onelouder addProxiedAdView in " + packageName);
 
                     method.invoke(param.thisObject, View.GONE);
-                    param.setResult(new Object());
+                    param.setResult(HookReturnValue.returnDefaultOrResult(param.method, null, false));
                 }
             });
 
@@ -59,7 +60,7 @@ public class Onelouder extends Blocker
                     Util.log(packageName, "Detect onelouder AdView resume in " + packageName);
 
                     method.invoke(param.thisObject, View.GONE);
-                    param.setResult(new Object());
+                    param.setResult(HookReturnValue.returnDefaultOrResult(param.method, null, false));
                 }
             });
 
@@ -71,7 +72,7 @@ public class Onelouder extends Blocker
                 protected void beforeHookedMethod(MethodHookParam param)
                 {
                     Util.log(packageName, "Detect onelouder AdInterstitial displayInterstitial in " + packageName);
-                    param.setResult(new Object());
+                    param.setResult(HookReturnValue.returnDefaultOrResult(param.method, null, false));
                 }
             });
 

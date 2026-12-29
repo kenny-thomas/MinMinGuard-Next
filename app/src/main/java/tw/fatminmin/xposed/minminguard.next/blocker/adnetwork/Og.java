@@ -1,5 +1,6 @@
 package tw.fatminmin.xposed.minminguard.next.blocker.adnetwork;
 
+import tw.fatminmin.xposed.minminguard.next.blocker.returntypes.HookReturnValue;
 import android.view.View;
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
@@ -32,7 +33,7 @@ public class Og extends Blocker
                     if (adView.isInstance(param.thisObject))
                     {
                         Util.log(packageName, "Detect og AdWebView loadUrl in " + packageName);
-                        param.setResult(new Object());
+                        param.setResult(HookReturnValue.returnDefaultOrResult(param.method, null, false));
                         ViewBlocking.removeAdView(packageName, (View) param.thisObject);
                     }
                 }

@@ -71,7 +71,7 @@ public class AppDetailDialogFragment extends DialogFragment
         Context ctx = ContextCompat.createDeviceProtectedStorageContext(getActivity());
         if (ctx == null) ctx = getActivity();
 
-        mPref = ctx.getSharedPreferences(Common.MOD_PREFS, Common.getPrefMode());
+        mPref = Common.getModPrefs(ctx);
     }
 
     @Nullable

@@ -1,6 +1,8 @@
 package tw.fatminmin.xposed.minminguard.next;
 
 import android.content.Context;
+import android.content.SharedPreferences;
+import androidx.core.content.ContextCompat;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 
@@ -32,6 +34,7 @@ public class Common
 
     // Xposed Mod Pref
     public final static String KEY_MODE = "mode";
+    public final static String KEY_DEBUG_LOG = "debug_log";
     public final static String VALUE_MODE_AUTO = "auto";
     public final static String VALUE_MODE_BLACKLIST = "blacklist";
     public final static String VALUE_MODE_WHITELIST = "whitelist";
@@ -74,6 +77,17 @@ public class Common
     }
 
     public static Integer getPrefMode() { return Context.MODE_PRIVATE; }
+
+    @SuppressWarnings("deprecation")
+    public static SharedPreferences getModPrefs(Context context) {
+        Context storage = ContextCompat.createDeviceProtectedStorageContext(context);
+        if (storage == null) storage = context;
+        try {
+            return storage.getSharedPreferences(MOD_PREFS, Context.MODE_WORLD_READABLE);
+        } catch (SecurityException inactive) {
+            return storage.getSharedPreferences(MOD_PREFS, Context.MODE_PRIVATE);
+        }
+    }
 
     /** Whether the theme preference maps to a dark uiMode.
         "System" is resolved against the REAL device state via

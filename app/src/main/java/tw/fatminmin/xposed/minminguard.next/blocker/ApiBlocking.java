@@ -1,5 +1,6 @@
 package tw.fatminmin.xposed.minminguard.next.blocker;
 
+import tw.fatminmin.xposed.minminguard.next.blocker.returntypes.HookReturnValue;
 import android.content.Context;
 import android.view.View;
 import de.robv.android.xposed.XC_MethodHook;
@@ -30,7 +31,7 @@ public final class ApiBlocking
                     Util.notifyAdNetwork(context, packageName, name);
                 }
             }
-            catch (Exception e)
+            catch (Exception | LinkageError e)
             {
                 Util.log(packageName, e.toString());
             }
@@ -42,7 +43,7 @@ public final class ApiBlocking
      */
     public static boolean removeBanner(final String packageName, final String bannerClass, final String bannerFunc, final XC_LoadPackage.LoadPackageParam lpparam)
     {
-        return removeBannerWithResult(packageName, bannerClass, bannerFunc, new Object(), lpparam);
+        return removeBannerWithResult(packageName, bannerClass, bannerFunc, null, lpparam);
     }
 
     public static boolean removeBannerWithResult(final String packageName, final String bannerClass, final String bannerFunc, final Object result, final XC_LoadPackage.LoadPackageParam lpparam)
@@ -58,9 +59,9 @@ public final class ApiBlocking
 
                     Util.log(packageName, debugMsg);
 
-                    ViewBlocking.removeAdView(packageName, (View) param.thisObject);
+                    if (param.thisObject instanceof View) ViewBlocking.removeAdView(packageName, (View) param.thisObject);
 
-                    param.setResult(result);
+                    param.setResult(HookReturnValue.returnDefaultOrResult(param.method, result, true));
                 }
             });
         }
@@ -94,7 +95,7 @@ public final class ApiBlocking
                     Util.log(packageName, debugMsg);
                     Util.notifyRemoveAdView(null, packageName, 1);
 
-                    param.setResult(new Object());
+                    param.setResult(HookReturnValue.returnDefaultOrResult(param.method, null, false));
                 }
             });
         }
@@ -126,7 +127,7 @@ public final class ApiBlocking
 
                     Util.notifyRemoveAdView(null, packageName, 1);
 
-                    param.setResult(new Object());
+                    param.setResult(HookReturnValue.returnDefaultOrResult(param.method, null, false));
                 }
             });
         }
@@ -158,7 +159,7 @@ public final class ApiBlocking
 
                     Util.notifyRemoveAdView(null, packageName, 1);
 
-                    param.setResult(new Object());
+                    param.setResult(HookReturnValue.returnDefaultOrResult(param.method, null, false));
                 }
             });
         }
@@ -190,7 +191,7 @@ public final class ApiBlocking
 
                     Util.notifyRemoveAdView(null, packageName, 1);
 
-                    param.setResult(new Object());
+                    param.setResult(HookReturnValue.returnDefaultOrResult(param.method, null, false));
                 }
             });
         }
@@ -223,7 +224,7 @@ public final class ApiBlocking
 
                     Util.notifyRemoveAdView(null, packageName, 1);
 
-                    param.setResult(result);
+                    param.setResult(HookReturnValue.returnDefaultOrResult(param.method, result, true));
                 }
             });
         }
@@ -257,7 +258,7 @@ public final class ApiBlocking
 
                     Util.notifyRemoveAdView(null, packageName, 1);
 
-                    param.setResult(result);
+                    param.setResult(HookReturnValue.returnDefaultOrResult(param.method, result, true));
                 }
             });
         }
@@ -291,7 +292,7 @@ public final class ApiBlocking
 
                     Util.notifyRemoveAdView(null, packageName, 1);
 
-                    param.setResult(result);
+                    param.setResult(HookReturnValue.returnDefaultOrResult(param.method, result, true));
                 }
             });
         }

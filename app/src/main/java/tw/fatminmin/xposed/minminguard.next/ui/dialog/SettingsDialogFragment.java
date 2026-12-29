@@ -81,7 +81,7 @@ public class SettingsDialogFragment extends DialogFragment
         mUiPref = ctx.getSharedPreferences(Common.UI_PREFS, Common.getPrefMode());
         Context devCtx = androidx.core.content.ContextCompat.createDeviceProtectedStorageContext(ctx);
         if (devCtx == null) devCtx = ctx;
-        mModPref = devCtx.getSharedPreferences(Common.MOD_PREFS, Common.getPrefMode());
+        mModPref = Common.getModPrefs(devCtx);
 
         getDialog().setTitle(R.string.action_settings);
 
@@ -91,7 +91,7 @@ public class SettingsDialogFragment extends DialogFragment
         mCbShowSystemApps.setChecked(mUiPref.getBoolean(Common.KEY_SHOW_SYSTEM_APPS, false));
 
         mCbShowDebugInfo = v.findViewById(R.id.cb_show_debug_info);
-        mCbShowDebugInfo.setChecked(Util.DEBUG);
+        mCbShowDebugInfo.setChecked(mModPref.getBoolean(Common.KEY_DEBUG_LOG, false));
 
         mCbShowLauncherIcon = v.findViewById(R.id.cb_show_launcher_icon);
         mCbShowLauncherIcon.setChecked(mUiPref.getBoolean(Common.KEY_SHOW_LAUNCHER_ICON, true));
@@ -112,7 +112,7 @@ public class SettingsDialogFragment extends DialogFragment
             @Override
             public void onClick(View v)
             {
-                Util.DEBUG = mCbShowDebugInfo.isChecked();
+                mModPref.edit().putBoolean(Common.KEY_DEBUG_LOG, mCbShowDebugInfo.isChecked()).apply();
 
                 mUiPref.edit()
                         .putBoolean(Common.KEY_SHOW_SYSTEM_APPS, mCbShowSystemApps.isChecked())

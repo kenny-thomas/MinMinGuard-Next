@@ -69,7 +69,7 @@
                 android:value="true"/>
         <meta-data
                 android:name="xposedminversion"
-                android:value="82"/>
+                android:value="93"/>
         <meta-data
                 android:name="xposeddescription"
                 android:value="Ads blocker"/>
@@ -78,6 +78,6 @@
                 android:value="true"/>
         <meta-data
                 android:name="xposedscope"
-                android:value="android\ntw.fatminmin.xposed.minminguard.next"/>
+                android:value="tw.fatminmin.xposed.minminguard.next"/>
     </application>
 </manifest>

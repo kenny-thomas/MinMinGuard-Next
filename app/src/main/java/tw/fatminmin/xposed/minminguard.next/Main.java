@@ -2,12 +2,11 @@ package tw.fatminmin.xposed.minminguard.next;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.os.Build;
+import android.app.Application;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.InputStream;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
@@ -92,12 +91,11 @@ import tw.fatminmin.xposed.minminguard.next.blocker.custom_mod._2chMate;
 public class Main implements IXposedHookZygoteInit, IXposedHookLoadPackage
 {
     private static final String MY_PACKAGE_NAME = Main.class.getPackage().getName();
-    private static final String QUERY_ALL_PACKAGES = "android.permission.QUERY_ALL_PACKAGES";
 
     private static String MODULE_PATH;
     public static Set<String> patterns = new HashSet<>();
     public static Integer xposedVersionCode;
-    private static SharedPreferences pref;
+    private static XSharedPreferences pref;
 
     public static Blocker[] blockers = {
             /* Popular adnetwork */
@@ -111,23 +109,16 @@ public class Main implements IXposedHookZygoteInit, IXposedHookLoadPackage
             /* Custom Mod*/
     };
 
-    private static boolean isEnabled(SharedPreferences pref, String pkgName)
+    private static boolean isEnabled(SharedPreferences prefs, String pkgName)
     {
-        String mode = pref.getString(Common.KEY_MODE, Common.VALUE_MODE_BLACKLIST);
-
-        if (mode.equals(Common.VALUE_MODE_AUTO))
-        {
-            return true;
-        }
-        else if (mode.equals(Common.VALUE_MODE_BLACKLIST))
-        {
-            return pref.getBoolean(pkgName, false);
-        }
-        else
-        {
-            return !pref.getBoolean(Common.getWhiteListKey(pkgName), false);
-        }
+        if (prefs == null) return false;
+        try {
+            return FilterPolicy.allows(prefs.getString(Common.KEY_MODE, Common.VALUE_MODE_BLACKLIST),
+                    prefs.getBoolean(pkgName, false), prefs.getBoolean(Common.getWhiteListKey(pkgName), false));
+        } catch (RuntimeException unavailable) { return false; }
     }
+
+    public static XSharedPreferences getModPrefs() { return pref; }
 
     private static void appSpecific(String packageName, LoadPackageParam lpparam)
     {
@@ -161,19 +152,7 @@ public class Main implements IXposedHookZygoteInit, IXposedHookLoadPackage
 
         Util.notifyWorker = Executors.newSingleThreadExecutor();
 
-        if (xposedVersionCode < 93) {
-            /* This doesn't work in LSPosed API >=93 because prefs are stored in a random directory
-               https://github.com/LSPosed/LSPosed/wiki/New-XSharedPreferences#for-the-hooked-app */
-            String dataDir = "data/";
-            if (Build.VERSION.SDK_INT > 23) dataDir = "user_de/0/";
-
-            File f = new File("/data/" + dataDir + MY_PACKAGE_NAME + "/shared_prefs/" + Common.MOD_PREFS + ".xml");
-            pref = new XSharedPreferences(f);
-            Util.log(MY_PACKAGE_NAME, "Using LEGACY XSharedPreferences");
-        } else {
-            pref = new XSharedPreferences(MY_PACKAGE_NAME, Common.MOD_PREFS);
-            Util.log(MY_PACKAGE_NAME, "Using NEW XSharedPreferences");
-        }
+        // Read the current preference file in each target process, not in zygote.
     }
 
     private void UnpackResources()
@@ -220,165 +199,40 @@ public class Main implements IXposedHookZygoteInit, IXposedHookLoadPackage
     @Override
     public void handleLoadPackage(final LoadPackageParam lpparam)
     {
-        if (lpparam.packageName.equals(MY_PACKAGE_NAME)) {
-            XposedHelpers.findAndHookMethod("tw.fatminmin.xposed.minminguard.next.blocker.Util", lpparam.classLoader, "xposedEnabled", XC_MethodReplacement.returnConstant(true));
-            if (xposedVersionCode >= 93)
-                XposedHelpers.findAndHookMethod("tw.fatminmin.xposed.minminguard.next.Common", lpparam.classLoader, "getPrefMode", XC_MethodReplacement.returnConstant(Context.MODE_WORLD_READABLE));
+        final String packageName = lpparam.packageName;
+        if (MY_PACKAGE_NAME.equals(packageName)) {
+            XposedHelpers.findAndHookMethod("tw.fatminmin.xposed.minminguard.next.blocker.Util",
+                    lpparam.classLoader, "xposedEnabled", XC_MethodReplacement.returnConstant(true));
+            return;
         }
-
-        /**
-         * https://developer.android.com/about/versions/11/privacy/package-visibility
-         * API30 adds new restrictions limiting apps from seeing our custom content provider at
-         * content://tw.fatminmin.xposed.minminguard.next/ used to report back ad networks and removed ads.
-         *
-         * To get around this the hooked app needs QUERY_ALL_PACKAGES. This hack dynamically adds that
-         * permission to every app MinMinGuard is enabled for, right before the permission state is
-         * (re-)restored by PackageManager, so it gets granted like a manifest-declared permission.
-         *
-         * Note that this requires hooking the system framework ("android" scope) and a reboot / app
-         * reinstall after enabling an app in MinMinGuard.
-         *
-         * The hook must survive framework changes:
-         *   - Android 11-14: com.android.server.pm.permission.PermissionManagerService
-         *                    restorePermissionState(SettingBase setting, boolean replace, ...)
-         *   - Android 15/16/17: implementation split into PermissionManagerServiceImpl, first
-         *                    argument is now the AndroidPackage interface (getPackageName() /
-         *                    getRequestedPermissions()) instead of a PackageSetting object.
-         * We hook every overload of "restorePermissionState" on both class names and read the
-         * package data defensively (interface method first, then plain field).
-         */
-        if (Build.VERSION.SDK_INT > 29) {
-            if (lpparam.packageName.equals("android")) {
-                hookRestorePermissionState(lpparam, "com.android.server.pm.permission.PermissionManagerServiceImpl");
-                hookRestorePermissionState(lpparam, "com.android.server.pm.permission.PermissionManagerService");
-            }
-        }
-
-        /**
-         * https://developer.android.com/reference/android/app/Application.html#onCreate()
-         * wait for the app started to get remote preferences
-         */
-        XposedHelpers.findAndHookMethod("android.app.Application", lpparam.classLoader, "onCreate", new XC_MethodHook()
-        {
-            @Override
-            protected void afterHookedMethod(MethodHookParam param)
-            {
-                final String packageName = lpparam.packageName;
-                Context context = Util.getCurrentApplication();
-
-                if (null == context)
-                {
-                    Util.log(packageName, "failed to get context");
-                    return;
-                }
-
-                if (isEnabled(pref, packageName))
-                {
-                    Util.log(packageName, "is enabled for MinMinGuard");
-
-                    // Api based blocking
-                    ApiBlocking.handle(packageName, lpparam, param);
-                    appSpecific(packageName, lpparam);
-
-                    // Name based blocking
-                    NameBlocking.nameBasedBlocking(packageName, lpparam);
-
-                    // Full-screen interstitial / rewarded activity killer
-                    ActivityBlocking.blockInterstitialActivities(packageName, lpparam);
-
-                    // url filtering
-                    if (pref.getBoolean(packageName + "_url", false))
-                    {
-                        UrlFiltering.removeWebViewAds(packageName, lpparam);
-                    }
-                }
-            }
-        });
-    }
-
-    /**
-     * Hooks every overload of {@code restorePermissionState} on the given PermissionManager
-     * implementation class and injects QUERY_ALL_PACKAGES into the package's requested permissions.
-     */
-    private static void hookRestorePermissionState(final LoadPackageParam lpparam, final String className)
-    {
-        try
-        {
-            Class<?> clazz = XposedHelpers.findClass(className, lpparam.classLoader);
-            XposedBridge.hookAllMethods(clazz, "restorePermissionState", new XC_MethodHook()
-            {
+        // Never modify package permissions or install hooks in system_server.
+        if ("android".equals(packageName) || "system".equals(packageName) || !lpparam.isFirstApplication) return;
+        try {
+            XposedHelpers.findAndHookMethod(Application.class, "attach", Context.class, new XC_MethodHook() {
                 @Override
-                protected void beforeHookedMethod(MethodHookParam param) throws Throwable
-                {
-                    Object pkg = param.args[0];
-                    if (pkg == null) return;
-
-                    String pkgName = null;
-                    try
-                    {
-                        pkgName = (String) XposedHelpers.callMethod(pkg, "getPackageName");
-                    }
-                    catch (Throwable ignored)
-                    {
-                    }
-                    if (pkgName == null)
-                    {
-                        try
-                        {
-                            pkgName = (String) XposedHelpers.getObjectField(pkg, "packageName");
+                protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        pref = new XSharedPreferences(MY_PACKAGE_NAME, Common.MOD_PREFS);
+                        pref.reload();
+                        if (!pref.getFile().canRead()) {
+                            XposedBridge.log("MinMinGuard: prefs unavailable for " + packageName + "; skipping hooks");
+                            return;
                         }
-                        catch (Throwable ignored)
-                        {
-                        }
-                    }
-
-                    if (pkgName == null || !isEnabled(pref, pkgName)) return;
-
-                    Object permissionsObj = null;
-                    /* Concrete implementation classes usually keep a mutable ArrayList/HashSet field
-                       (PackageSetting on A11-14, AndroidPackageImpl on A15+). Fall back to the
-                       interface accessor. Note: on A16+ getRequestedPermissions() returns a Set, on
-                       A11-15 a List - always handle it as a generic Collection. */
-                    try
-                    {
-                        permissionsObj = XposedHelpers.getObjectField(pkg, "requestedPermissions");
-                    }
-                    catch (Throwable ignored)
-                    {
-                    }
-                    if (permissionsObj == null)
-                    {
-                        try
-                        {
-                            permissionsObj = XposedHelpers.callMethod(pkg, "getRequestedPermissions");
-                        }
-                        catch (Throwable ignored)
-                        {
-                        }
-                    }
-
-                    if (permissionsObj instanceof Collection)
-                    {
-                        Collection<?> permissions = (Collection<?>) permissionsObj;
-                        if (!permissions.contains(QUERY_ALL_PACKAGES))
-                        {
-                            try
-                            {
-                                ((Collection<String>) permissions).add(QUERY_ALL_PACKAGES);
-                                Util.log(MY_PACKAGE_NAME, "Added " + QUERY_ALL_PACKAGES + " to " + pkgName);
-                            }
-                            catch (UnsupportedOperationException | ClassCastException e)
-                            {
-                                Util.log(MY_PACKAGE_NAME, "Could not add QUERY_ALL_PACKAGES to " + pkgName + ": " + e);
-                            }
-                        }
+                        if (!isEnabled(pref, packageName)) return;
+                        Util.DEBUG = pref.getBoolean(Common.KEY_DEBUG_LOG, Util.DEBUG);
+                        Util.setCurrentApplication((Application) param.thisObject);
+                        ApiBlocking.handle(packageName, lpparam, param);
+                        appSpecific(packageName, lpparam);
+                        NameBlocking.nameBasedBlocking(packageName, lpparam);
+                        ActivityBlocking.blockInterstitialActivities(packageName, lpparam);
+                        if (pref.getBoolean(packageName + "_url", false)) UrlFiltering.removeWebViewAds(packageName, lpparam);
+                    } catch (Throwable t) {
+                        XposedBridge.log("MinMinGuard: " + packageName + ": " + t);
                     }
                 }
             });
-        }
-        catch (Throwable e)
-        {
-            Util.log(MY_PACKAGE_NAME, className + " -> " + e);
+        } catch (Throwable t) {
+            XposedBridge.log("MinMinGuard: cannot hook Application.attach for " + packageName + ": " + t);
         }
     }
 }

@@ -35,7 +35,7 @@ How it works:
 
 ## Compatibility
 
-- **Android 5.0 – 17 (API 21 – 37)**, built against Android 17 (compileSdk 37, targetSdk 36).
+- **Android 5.0 – 17 (API 21 – 37)**, built against Android 16 (compileSdk 36, targetSdk 36).
 - **Framework**: any Xposed-compatible runtime:
   - **LSPosed** (API 93+) – recommended
   - **Vector** (the actively maintained LSPosed successor by JingMatrix, API 93+)
@@ -50,9 +50,7 @@ first and then an LSPosed-compatible framework:
 
 1. Install a Zygisk provider module: **ZygiskNext** or **NeoZygisk** (open-source alternative).
 2. Install **LSPosed** or **Vector** (the framework runs on top of the Zygisk provider).
-3. Install the MinMinGuard Next APK and enable it in the framework's manager app, with the
-   **"Android" system framework checked in the module scope** (required for the Android 11+
-   package-visibility workaround).
+3. Install the MinMinGuard Next APK and enable it in the framework's manager app, with MinMinGuard Next itself and only your chosen target apps in scope.
 4. Reboot and enable MinMinGuard Next for the apps you want.
 
 The main screen shows the detected framework (LSPosed / Vector / EdXposed, API version) and root
@@ -63,7 +61,7 @@ manager (Magisk / KernelSU / APatch) in the status bar.
 1. Download the latest APK from the [Releases](https://github.com/rushiranpise/MinMinGuard/releases) page.
 2. Install it as a normal app.
 3. Enable the module in your Xposed framework's manager (LSPosed / Vector / Xposed Installer) and
-   include the **Android system framework** in the module's scope, then reboot.
+   include MinMinGuard Next itself and your chosen app(s) in the module scope. Never select Android system framework.
 4. Open MinMinGuard Next and pick a mode:
    - **Auto**: block ads in every app.
    - **Blacklist**: only block in apps you toggle on.
@@ -171,7 +169,7 @@ public static Blocker[] blockers = {
 
 ## Building
 
-Requirements: JDK 17, Android SDK with platform **android-37** (Android 17).
+Requirements: JDK 17, Android SDK with platform **android-36** (Android 16).
 
 ```bash
 ./gradlew assembleDebug          # debug APK
@@ -188,3 +186,7 @@ framework at runtime.
 
 MinMinGuard Next is licensed under the [GPL-3.0 license](LICENSE). It is a continuation of the
 original MinMinGuard project by fatminmin, which was also GPL-3.0.
+
+## Legacy compatibility candidate
+
+Version 3.1.2 uses the legacy Xposed API 93, not libxposed 101/102. Enable the module for itself and one nonessential target, restart MinMinGuard, choose Blacklist and enable the target, then force-stop and reopen the target. Settings use LSPosed New XSharedPreferences, with private UI preferences. If policy cannot be read, hooks are skipped; no system-server permission changes are made. Statistics may be unavailable if the target cannot see the provider. Existing app ID is preserved; do not change the signer. Actual on-device compatibility remains to be verified.

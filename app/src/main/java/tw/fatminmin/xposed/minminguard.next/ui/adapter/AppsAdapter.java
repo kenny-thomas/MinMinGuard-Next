@@ -160,7 +160,7 @@ public class AppsAdapter extends RecyclerView.Adapter<AppsAdapter.ViewHolder>
         Context ctx = ContextCompat.createDeviceProtectedStorageContext(context);
         if (ctx == null) ctx = context;
 
-        mPref = ctx.getSharedPreferences(Common.MOD_PREFS, Common.getPrefMode());
+        mPref = Common.getModPrefs(ctx);
 
         helper = new DaoMaster.DevOpenHelper(context, "mmg", null);
         db = helper.getWritableDatabase();
