@@ -17,7 +17,6 @@ import com.google.android.material.snackbar.Snackbar;
 import tw.fatminmin.xposed.minminguard.next.Common;
 import tw.fatminmin.xposed.minminguard.next.FrameworkInfo;
 import tw.fatminmin.xposed.minminguard.next.R;
-import tw.fatminmin.xposed.minminguard.next.blocker.Util;
 import tw.fatminmin.xposed.minminguard.next.ui.MainActivity;
 import tw.fatminmin.xposed.minminguard.next.ui.adapter.AppsAdapter;
 import tw.fatminmin.xposed.minminguard.next.ui.models.AppDetails;
@@ -78,7 +77,7 @@ public class MainFragment extends Fragment
         }
         if (mTxtXposedEnabled != null)
         {
-            mTxtXposedEnabled.setVisibility(Util.xposedEnabled() ? View.GONE : View.VISIBLE);
+            mTxtXposedEnabled.setVisibility((Common.getXposedService() != null) ? View.GONE : View.VISIBLE);
         }
         if (mTxtRuntime != null && getActivity() != null)
         {
@@ -125,7 +124,7 @@ public class MainFragment extends Fragment
 
         RecyclerView mRecyclerView = view.findViewById(R.id.recycler_view);
 
-        mTxtXposedEnabled.setVisibility(Util.xposedEnabled() ? View.GONE : View.VISIBLE);
+        mTxtXposedEnabled.setVisibility((Common.getXposedService() != null) ? View.GONE : View.VISIBLE);
         mTxtRuntime.setText(FrameworkInfo.describe(getActivity()));
 
         /* setup apply button (always visible; clicking re-applies this tab's mode) */

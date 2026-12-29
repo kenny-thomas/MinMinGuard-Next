@@ -63,12 +63,17 @@ public class MinMinProvider extends ContentProvider
     }
 
     @Override
-    public int update(Uri uri, ContentValues values, String selection, String[] selectionArgs)
+    public synchronized int update(Uri uri, ContentValues values, String selection, String[] selectionArgs)
     {
+        if (values == null) return 0;
         String pkgName = values.getAsString(Common.KEY_PKG_NAME);
+        // Accept only reports for the caller itself, not arbitrary installed apps.
+        if (pkgName == null || !pkgName.equals(getCallingPackage())) return 0;
 
         String network = values.getAsString(Common.KEY_NETWORK);
         Integer blockNum = values.getAsInteger(Common.KEY_BLOCK_NUM);
+        if (blockNum != null && (blockNum < 0 || blockNum > 10000)) return 0;
+        if (network != null && network.length() > 128) return 0;
 
         List<AppData> list = appDataDao.queryBuilder().where(AppDataDao.Properties.PkgName.eq(pkgName)).list();
         AppData appData;

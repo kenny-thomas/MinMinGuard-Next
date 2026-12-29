@@ -3,7 +3,6 @@ package tw.fatminmin.xposed.minminguard.next;
 import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.os.Build;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -12,7 +11,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
@@ -24,7 +22,6 @@ import io.github.libxposed.api.XposedInterface;
 import io.github.libxposed.api.XposedModule;
 import io.github.libxposed.api.XposedModuleInterface.ModuleLoadedParam;
 import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam;
-import io.github.libxposed.api.XposedModuleInterface.SystemServerStartingParam;
 import tw.fatminmin.xposed.minminguard.next.blocker.ActivityBlocking;
 import tw.fatminmin.xposed.minminguard.next.blocker.ApiBlocking;
 import tw.fatminmin.xposed.minminguard.next.blocker.Blocker;
@@ -95,14 +92,12 @@ import tw.fatminmin.xposed.minminguard.next.blocker.custom_mod._2chMate;
 public class Main extends XposedModule
 {
     public static final String MY_PACKAGE_NAME = "tw.fatminmin.xposed.minminguard.next";
-    private static final String QUERY_ALL_PACKAGES = "android.permission.QUERY_ALL_PACKAGES";
 
     private static volatile Main sInstance;
     private static String MODULE_PATH;
     public static Set<String> patterns = new HashSet<>();
     public static Integer xposedVersionCode;
     private static SharedPreferences pref;
-    private static boolean sSystemServerHooked = false;
 
     public static Blocker[] blockers = {
             /* Popular adnetwork */
@@ -155,22 +150,17 @@ public class Main extends XposedModule
     {
         if (prefs == null)
         {
-            /* Default to enabled when embedded or before remote preferences are initialized */
-            return true;
+            /* Never block in a process until its configured policy is available. */
+            return false;
         }
-        String mode = prefs.getString(Common.KEY_MODE, Common.VALUE_MODE_BLACKLIST);
-
-        if (Common.VALUE_MODE_AUTO.equals(mode))
+        try
         {
-            return true;
+            return FilterPolicy.allows(prefs.getString(Common.KEY_MODE, Common.VALUE_MODE_BLACKLIST),
+                    prefs.getBoolean(pkgName, false), prefs.getBoolean(Common.getWhiteListKey(pkgName), false));
         }
-        else if (Common.VALUE_MODE_BLACKLIST.equals(mode))
+        catch (RuntimeException unavailable)
         {
-            return prefs.getBoolean(pkgName, false);
-        }
-        else
-        {
-            return !prefs.getBoolean(Common.getWhiteListKey(pkgName), false);
+            return false;
         }
     }
 
@@ -215,18 +205,6 @@ public class Main extends XposedModule
         }
 
         getModPrefs();
-    }
-
-    @Override
-    public void onSystemServerStarting(@NonNull SystemServerStartingParam param)
-    {
-        if (Build.VERSION.SDK_INT > 29 && !sSystemServerHooked)
-        {
-            sSystemServerHooked = true;
-            ClassLoader sysCl = param.getClassLoader();
-            hookRestorePermissionState(sysCl, "com.android.server.pm.permission.PermissionManagerServiceImpl");
-            hookRestorePermissionState(sysCl, "com.android.server.pm.permission.PermissionManagerService");
-        }
     }
 
     private void unpackResources()
@@ -288,16 +266,8 @@ public class Main extends XposedModule
             return;
         }
 
-        if ("android".equals(packageName))
-        {
-            if (Build.VERSION.SDK_INT > 29 && !sSystemServerHooked)
-            {
-                sSystemServerHooked = true;
-                hookRestorePermissionState(lpparam.getClassLoader(), "com.android.server.pm.permission.PermissionManagerServiceImpl");
-                hookRestorePermissionState(lpparam.getClassLoader(), "com.android.server.pm.permission.PermissionManagerService");
-            }
-            return;
-        }
+        // Do not hook or change privileges in system_server.
+        if ("android".equals(packageName)) return;
 
         if (!lpparam.isFirstPackage())
         {
@@ -306,8 +276,9 @@ public class Main extends XposedModule
 
         try
         {
-            Util.findAndHookMethod("android.app.Application", lpparam.getClassLoader(), "onCreate", (XposedInterface.Hooker) chain ->
+            Util.findAndHookMethod("android.app.Application", lpparam.getClassLoader(), "attach", Context.class, (XposedInterface.Hooker) chain ->
             {
+                // Application.attach supplies the context before providers or app onCreate run.
                 Object result = chain.proceed();
                 Object thisObj = chain.getThisObject();
                 if (thisObj instanceof Application)
@@ -323,6 +294,7 @@ public class Main extends XposedModule
                 }
 
                 SharedPreferences currentPref = getModPrefs();
+                if (currentPref != null) Util.DEBUG = currentPref.getBoolean(Common.KEY_DEBUG_LOG, Util.DEBUG);
                 if (isEnabled(currentPref, packageName))
                 {
                     Util.log(packageName, "is enabled for MinMinGuard");
@@ -348,100 +320,8 @@ public class Main extends XposedModule
         }
         catch (Throwable t)
         {
-            Util.log(packageName, "Failed to hook Application.onCreate: " + t);
+            Util.log(packageName, "Failed to hook Application.attach: " + t);
         }
     }
 
-    /**
-     * Hooks every overload of {@code restorePermissionState} on the given PermissionManager
-     * implementation class and injects QUERY_ALL_PACKAGES into the package's requested permissions.
-     */
-    @SuppressWarnings("unchecked")
-    private static void hookRestorePermissionState(final ClassLoader classLoader, final String className)
-    {
-        try
-        {
-            Class<?> clazz = Util.findClass(className, classLoader);
-            Util.hookAllMethods(clazz, "restorePermissionState", chain ->
-            {
-                try
-                {
-                    if (!chain.getArgs().isEmpty())
-                    {
-                        Object pkg = chain.getArg(0);
-                        if (pkg != null)
-                        {
-                            String pkgName = null;
-                            try
-                            {
-                                pkgName = (String) Util.callMethod(pkg, "getPackageName");
-                            }
-                            catch (Throwable ignored)
-                            {
-                            }
-                            if (pkgName == null)
-                            {
-                                try
-                                {
-                                    pkgName = (String) Util.getObjectField(pkg, "packageName");
-                                }
-                                catch (Throwable ignored)
-                                {
-                                }
-                            }
-
-                            SharedPreferences currentPref = getModPrefs();
-                            if (pkgName != null && isEnabled(currentPref, pkgName))
-                            {
-                                Object permissionsObj = null;
-                                try
-                                {
-                                    permissionsObj = Util.getObjectField(pkg, "requestedPermissions");
-                                }
-                                catch (Throwable ignored)
-                                {
-                                }
-                                if (permissionsObj == null)
-                                {
-                                    try
-                                    {
-                                        permissionsObj = Util.callMethod(pkg, "getRequestedPermissions");
-                                    }
-                                    catch (Throwable ignored)
-                                    {
-                                    }
-                                }
-
-                                if (permissionsObj instanceof Collection)
-                                {
-                                    Collection<?> permissions = (Collection<?>) permissionsObj;
-                                    if (!permissions.contains(QUERY_ALL_PACKAGES))
-                                    {
-                                        try
-                                        {
-                                            ((Collection<String>) permissions).add(QUERY_ALL_PACKAGES);
-                                            Util.log(MY_PACKAGE_NAME, "Added " + QUERY_ALL_PACKAGES + " to " + pkgName);
-                                        }
-                                        catch (UnsupportedOperationException | ClassCastException e)
-                                        {
-                                            Util.log(MY_PACKAGE_NAME, "Could not add QUERY_ALL_PACKAGES to " + pkgName + ": " + e);
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                catch (Throwable t)
-                {
-                    Util.log(MY_PACKAGE_NAME, "restorePermissionState hook error: " + t);
-                }
-                return chain.proceed();
-            });
-        }
-        catch (Throwable e)
-        {
-            Util.log(MY_PACKAGE_NAME, className + " -> " + e);
-        }
-    }
 }

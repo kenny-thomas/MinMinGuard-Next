@@ -31,10 +31,6 @@ public final class FrameworkInfo
             {
                 return service.getApiVersion();
             }
-            if (Main.xposedVersionCode != null)
-            {
-                return Main.xposedVersionCode;
-            }
         }
         catch (Throwable ignored)
         {

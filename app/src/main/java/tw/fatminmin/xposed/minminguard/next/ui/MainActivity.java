@@ -38,7 +38,6 @@ import java.util.Collections;
 import java.util.Comparator;
 
 import tw.fatminmin.xposed.minminguard.next.Common;
-import tw.fatminmin.xposed.minminguard.next.PrefFileManager;
 import tw.fatminmin.xposed.minminguard.next.R;
 import tw.fatminmin.xposed.minminguard.next.ui.adapter.ModeFragmentAdapter;
 import tw.fatminmin.xposed.minminguard.next.ui.dialog.SettingsDialogFragment;
@@ -91,7 +90,6 @@ public class MainActivity extends AppCompatActivity
     private ActionBarDrawerToggle mToggle;
     private ProgressDialog progressDialog;
     private SwipeRefreshLayout swipeRefreshLayout;
-    private PrefFileManager prefFileManager;
     private final Runnable mServiceListener = () -> {
         for (int i = 0; i < 3; i++) {
             MainFragment f = getFragmentAt(i);
@@ -103,17 +101,9 @@ public class MainActivity extends AppCompatActivity
     };
 
     @Override
-    public void attachBaseContext(Context newBase)
-    {
-        super.attachBaseContext(newBase);
-        prefFileManager = PrefFileManager.getInstance(this);
-    }
-
-    @Override
     protected void onStart()
     {
         super.onStart();
-        prefFileManager.onResume();
         Common.addServiceListener(mServiceListener);
     }
 
@@ -121,7 +111,6 @@ public class MainActivity extends AppCompatActivity
     protected void onStop()
     {
         Common.removeServiceListener(mServiceListener);
-        prefFileManager.onPause();
         super.onStop();
     }
 
@@ -156,7 +145,6 @@ public class MainActivity extends AppCompatActivity
         }
 
         super.onCreate(savedInstanceState);
-        prefFileManager.fixFolderPermissionsAsync();
 
         uiPref = getSharedPreferences(Common.UI_PREFS, Common.getPrefMode());
         modPref = Common.getModPrefs(this);

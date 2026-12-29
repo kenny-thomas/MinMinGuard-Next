@@ -35,10 +35,10 @@ How it works:
 
 ## Compatibility
 
-- **Android 8.0 – 17 (API 26 – 37)**, built against Android 17 (`compileSdk 37`, `targetSdk 36`, `minSdk 26`).
-- **Framework**: modern `libxposed` API 101/102 compatible runtimes:
-  - **LSPosed** (`libxposed` API 101 / 102)
-  - **Vector** (the actively maintained LSPosed successor by JingMatrix, `libxposed` API 101 / 102)
+- **Android 8.0 – 17 (API 26 – 37)**, built against Android 16 (`compileSdk 36`, `targetSdk 36`, `minSdk 26`).
+- **Framework**: modern `libxposed` API 102 compatible runtimes:
+  - **LSPosed** (`libxposed` API 102)
+  - **Vector** (the actively maintained LSPosed successor by JingMatrix, `libxposed` API 102)
 - **Root managers**: Magisk, **KernelSU** and **APatch**.
 
 ### KernelSU / APatch notes
@@ -49,9 +49,7 @@ first and then an LSPosed-compatible framework:
 
 1. Install a Zygisk provider module: **ZygiskNext** or **NeoZygisk** (open-source alternative).
 2. Install **LSPosed** or **Vector** (the framework runs on top of the Zygisk provider).
-3. Install the MinMinGuard Next APK and enable it in the framework's manager app, with the
-   **"Android" system framework checked in the module scope** (required for the Android 11+
-   package-visibility workaround).
+3. Install the MinMinGuard Next APK and enable it in the framework's manager app, with only the apps you want to filter in scope. Do not select the Android system framework.
 4. Reboot and enable MinMinGuard Next for the apps you want.
 
 The main screen shows the detected framework (LSPosed / Vector / EdXposed, API version) and root
@@ -62,7 +60,7 @@ manager (Magisk / KernelSU / APatch) in the status bar.
 1. Download the latest APK from the [Releases](https://github.com/rushiranpise/MinMinGuard/releases) page.
 2. Install it as a normal app.
 3. Enable the module in your Xposed framework's manager (LSPosed / Vector / Xposed Installer) and
-   include the **Android system framework** in the module's scope, then reboot.
+   select only the test app in the module scope, then restart the app.
 4. Open MinMinGuard Next and pick a mode:
    - **Auto**: block ads in every app.
    - **Blacklist**: only block in apps you toggle on.
@@ -170,7 +168,7 @@ public static Blocker[] blockers = {
 
 ## Building
 
-Requirements: JDK 17, Android SDK with platform **android-37** (Android 17).
+Requirements: JDK 17, Android SDK with platform **android-36** (Android 16).
 
 ```bash
 ./gradlew assembleDebug          # debug APK
@@ -183,3 +181,7 @@ The module uses the modern [libxposed API](https://github.com/libxposed/api) (`i
 
 MinMinGuard Next is licensed under the [GPL-3.0 license](LICENSE). It is a continuation of the
 original MinMinGuard project by fatminmin, which was also GPL-3.0.
+
+## Device trial notes
+
+This compatibility branch requires modern libxposed API 102. It uses private remote preferences, declines to filter when policy is unavailable, installs hooks before application startup, and does not alter system-server package visibility. Blocking statistics are best effort on Android 11+ when the target cannot see the manager content provider; ad blocking does not depend on those reports. Begin with one nonessential app in LSPosed scope and verify enable/disable after force-stopping it. Do not scope system_server. No Android 15 device validation is implied by a successful build.

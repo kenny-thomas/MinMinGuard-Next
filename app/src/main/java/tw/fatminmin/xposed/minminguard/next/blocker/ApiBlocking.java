@@ -28,7 +28,7 @@ public final class ApiBlocking
                     Util.notifyAdNetwork(context, packageName, name);
                 }
             }
-            catch (Exception e)
+            catch (Exception | LinkageError e)
             {
                 Util.log(packageName, e.toString());
             }

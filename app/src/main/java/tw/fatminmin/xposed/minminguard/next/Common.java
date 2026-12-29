@@ -44,6 +44,7 @@ public class Common
 
     // Xposed Mod Pref
     public final static String KEY_MODE = "mode";
+    public final static String KEY_DEBUG_LOG = "debug_log";
     public final static String VALUE_MODE_AUTO = "auto";
     public final static String VALUE_MODE_BLACKLIST = "blacklist";
     public final static String VALUE_MODE_WHITELIST = "whitelist";

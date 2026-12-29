@@ -38,7 +38,6 @@ import android.view.ViewGroup;
 
 import tw.fatminmin.xposed.minminguard.next.Common;
 import tw.fatminmin.xposed.minminguard.next.R;
-import tw.fatminmin.xposed.minminguard.next.blocker.Util;
 import tw.fatminmin.xposed.minminguard.next.ui.LauncherAliasActivity;
 import tw.fatminmin.xposed.minminguard.next.ui.MainActivity;
 
@@ -89,7 +88,7 @@ public class SettingsDialogFragment extends DialogFragment
         mCbShowSystemApps.setChecked(mUiPref.getBoolean(Common.KEY_SHOW_SYSTEM_APPS, false));
 
         mCbShowDebugInfo = v.findViewById(R.id.cb_show_debug_info);
-        mCbShowDebugInfo.setChecked(Util.DEBUG);
+        mCbShowDebugInfo.setChecked(mModPref.getBoolean(Common.KEY_DEBUG_LOG, false));
 
         mCbShowLauncherIcon = v.findViewById(R.id.cb_show_launcher_icon);
         mCbShowLauncherIcon.setChecked(mUiPref.getBoolean(Common.KEY_SHOW_LAUNCHER_ICON, true));
@@ -110,7 +109,7 @@ public class SettingsDialogFragment extends DialogFragment
             @Override
             public void onClick(View v)
             {
-                Util.DEBUG = mCbShowDebugInfo.isChecked();
+                mModPref.edit().putBoolean(Common.KEY_DEBUG_LOG, mCbShowDebugInfo.isChecked()).apply();
 
                 mUiPref.edit()
                         .putBoolean(Common.KEY_SHOW_SYSTEM_APPS, mCbShowSystemApps.isChecked())

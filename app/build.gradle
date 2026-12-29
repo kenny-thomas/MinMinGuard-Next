@@ -9,7 +9,7 @@ android {
         release {
             keyAlias System.getenv("KEY_ALIAS") ?: 'minminguard'
             keyPassword System.getenv("KEYSTORE_PASS")
-            storeFile file(System.getenv("KEYSTORE_FILE") ?: 'minminguard.keystore')
+            storeFile file(System.getenv("KEYSTORE_FILE") ?: 'release-signing-not-configured.keystore')
             storePassword System.getenv("KEY_PASS")
         }
         debug {
@@ -20,23 +20,21 @@ android {
         }
     }
 
-    compileSdk 37
+    compileSdk 36
 
     defaultConfig {
         applicationId "tw.fatminmin.xposed.minminguard.next"
         minSdk 26
         targetSdk 36
-        versionCode 73
-        versionName "3.1.0"
+        versionCode 74
+        versionName "3.1.1"
     }
 
     buildTypes {
         release {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            /* Sign with the real release key when the signing secrets are present
-               (set in CI); otherwise produce an unsigned APK that CI signs with
-               uber-apk-signer, matching the historical flow. */
-            if (System.getenv("KEYSTORE_PASS") != null && System.getenv("KEY_PASS") != null) {
+            /* Only use a protected, explicitly provisioned release key. */
+            if (System.getenv("KEYSTORE_FILE") != null && System.getenv("KEYSTORE_PASS") != null && System.getenv("KEY_PASS") != null) {
                 signingConfig signingConfigs.release
             }
         }
