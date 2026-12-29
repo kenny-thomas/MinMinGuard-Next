@@ -175,7 +175,7 @@ Requirements: JDK 17, Android SDK with platform **android-36** (Android 16).
 ./gradlew assembleRelease        # release APK (unsigned, sign with uber-apk-signer)
 ```
 
-The module uses the modern [libxposed API](https://github.com/libxposed/api) (`io.github.libxposed:api:102.0.0`, `compileOnly`) and [libxposed Service](https://github.com/libxposed/service) (`io.github.libxposed:service:102.0.1`, `implementation`) from Maven Central, with module metadata declared in `app/src/main/resources/META-INF/xposed/` (`java_init.list`, `module.prop`, `scope.list`).
+The module uses the modern [libxposed API](https://github.com/libxposed/api) (`io.github.libxposed:api:102.0.0`, `compileOnly`) and [libxposed Service](https://github.com/libxposed/service) (`io.github.libxposed:service:102.0.0`, `implementation`) from Maven Central, with module metadata declared in `app/src/main/resources/META-INF/xposed/` (`java_init.list`, `module.prop`, `scope.list`).
 
 ## Legal and Licensing
 
