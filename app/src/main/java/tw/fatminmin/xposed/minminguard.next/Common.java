@@ -78,18 +78,8 @@ public class Common
 
     public static Integer getPrefMode() { return Context.MODE_PRIVATE; }
 
-    @SuppressWarnings("deprecation")
     public static SharedPreferences getModPrefs(Context context) {
-        Context storage = ContextCompat.createDeviceProtectedStorageContext(context);
-        if (storage == null) storage = context;
-        try {
-            SharedPreferences prefs = storage.getSharedPreferences(MOD_PREFS, Context.MODE_WORLD_READABLE);
-            RuntimeStatus.sharedPreferencesModeAllowed = true;
-            return prefs;
-        } catch (SecurityException inactive) {
-            RuntimeStatus.sharedPreferencesModeAllowed = false;
-            return storage.getSharedPreferences(MOD_PREFS, Context.MODE_PRIVATE);
-        }
+        return RemotePolicy.local(context);
     }
 
     /** Whether the theme preference maps to a dark uiMode.

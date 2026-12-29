@@ -15,9 +15,9 @@ import tw.fatminmin.xposed.minminguard.next.Main;
 public final class ApiBlocking
 {
 
-    public static void handle(final String packageName, final XC_LoadPackage.LoadPackageParam lpparam, final XC_MethodHook.MethodHookParam param)
+    public static java.util.List<String> install(final String packageName, final XC_LoadPackage.LoadPackageParam lpparam)
     {
-        Context context = (Context) (param.thisObject);
+        java.util.List<String> detected = new java.util.ArrayList<>();
 
         for (Blocker blocker : Main.blockers)
         {
@@ -28,7 +28,7 @@ public final class ApiBlocking
 
                 if (result)
                 {
-                    Util.notifyAdNetwork(context, packageName, name);
+                    detected.add(name);
                 }
             }
             catch (Exception | LinkageError e)
@@ -36,6 +36,7 @@ public final class ApiBlocking
                 Util.log(packageName, e.toString());
             }
         }
+        return detected;
     }
 
     /*

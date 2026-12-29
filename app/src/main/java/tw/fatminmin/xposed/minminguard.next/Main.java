@@ -13,10 +13,10 @@ import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.zip.ZipFile;
 
-import de.robv.android.xposed.IXposedHookLoadPackage;
-import de.robv.android.xposed.IXposedHookZygoteInit;
+import io.github.libxposed.api.XposedModule;
+import io.github.libxposed.api.XposedInterface;
+import io.github.libxposed.api.XposedModuleInterface;
 import de.robv.android.xposed.XC_MethodHook;
-import de.robv.android.xposed.XSharedPreferences;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
 import de.robv.android.xposed.callbacks.XC_LoadPackage.LoadPackageParam;
@@ -87,14 +87,14 @@ import tw.fatminmin.xposed.minminguard.next.blocker.custom_mod.OneWeather;
 import tw.fatminmin.xposed.minminguard.next.blocker.custom_mod.Viafree;
 import tw.fatminmin.xposed.minminguard.next.blocker.custom_mod._2chMate;
 
-public class Main implements IXposedHookZygoteInit, IXposedHookLoadPackage
+public class Main extends XposedModule
 {
     private static final String MY_PACKAGE_NAME = Main.class.getPackage().getName();
 
     private static String MODULE_PATH;
     public static Set<String> patterns = new HashSet<>();
     public static Integer xposedVersionCode;
-    private static XSharedPreferences pref;
+    private static SharedPreferences pref;
 
     public static Blocker[] blockers = {
             /* Popular adnetwork */
@@ -117,7 +117,7 @@ public class Main implements IXposedHookZygoteInit, IXposedHookLoadPackage
         } catch (RuntimeException unavailable) { return false; }
     }
 
-    public static XSharedPreferences getModPrefs() { return pref; }
+    public static SharedPreferences getModPrefs() { return pref; }
 
     private static void appSpecific(String packageName, LoadPackageParam lpparam)
     {
@@ -127,32 +127,14 @@ public class Main implements IXposedHookZygoteInit, IXposedHookLoadPackage
         Viafree.handleLoadPackage(packageName, lpparam);
     }
 
-    @SuppressWarnings("deprecation")
-    @Override
-    public void initZygote(StartupParam startupParam) throws Throwable
-    {
-        try
-        {
-            xposedVersionCode = XposedBridge.getXposedVersion();
-        }
-        catch (Throwable e)
-        {
-            xposedVersionCode = 93;
-        }
-        XposedBridge.log("MinMinGuard 3.1.3: initZygote, legacy API " + xposedVersionCode);
-
-        MODULE_PATH = startupParam.modulePath;
-
-        /* Load the host / url-filtering pattern lists from our own APK.
-           The original code used XModuleResources which only works on legacy
-           Xposed (< API 90); on LSPosed / Vector the pattern lists were never
-           loaded, silently disabling URL filtering. Reading the assets straight
-           from the module APK works on every framework. */
-        UnpackResources();
-
+    public Main(XposedInterface base, XposedModuleInterface.ModuleLoadedParam param) {
+        super(base, param);
+        xposedVersionCode = XposedInterface.API;
+        if (param.isSystemServer()) return;
+        MODULE_PATH = getApplicationInfo().sourceDir;
         Util.notifyWorker = Executors.newSingleThreadExecutor();
-
-        // Read the current preference file in each target process, not in zygote.
+        UnpackResources();
+        log("MinMinGuard 3.1.4: API 100 module constructor; process=" + param.getProcessName());
     }
 
     private void UnpackResources()
@@ -197,53 +179,77 @@ public class Main implements IXposedHookZygoteInit, IXposedHookLoadPackage
     }
 
     @Override
-    public void handleLoadPackage(final LoadPackageParam lpparam)
-    {
-        final String packageName = lpparam.packageName;
-        XposedBridge.log("MinMinGuard 3.1.3: handleLoadPackage " + packageName
-                + ", firstApplication=" + lpparam.isFirstApplication);
+    public void onPackageLoaded(XposedModuleInterface.PackageLoadedParam loaded) {
+        final String packageName = loaded.getPackageName();
+        log("MinMinGuard 3.1.4: onPackageLoaded " + packageName + ", firstPackage=" + loaded.isFirstPackage());
+        if (!loaded.isFirstPackage() || "android".equals(packageName) || "system".equals(packageName)) return;
         if (MY_PACKAGE_NAME.equals(packageName)) {
             try {
-                Class<?> status = XposedHelpers.findClass(RuntimeStatus.class.getName(), lpparam.classLoader);
-                XposedHelpers.setStaticIntField(status, "reportedApi", xposedVersionCode != null ? xposedVersionCode : -1);
-                XposedHelpers.setStaticBooleanField(status, "selfHookObserved", true);
-                XposedBridge.log("MinMinGuard 3.1.3: manager self callback recorded");
-            } catch (Throwable t) {
-                XposedBridge.log("MinMinGuard 3.1.3: self callback failed: " + t);
-            }
+                Class<?> status = loaded.getClassLoader().loadClass(RuntimeStatus.class.getName());
+                status.getField("reportedApi").setInt(null, XposedInterface.API);
+                status.getField("selfHookObserved").setBoolean(null, true);
+                log("MinMinGuard 3.1.4: self callback recorded");
+                try {
+                    XposedHelpers.findAndHookMethod(status, "hookProbe", new XC_MethodHook() {
+                        @Override protected void beforeHookedMethod(MethodHookParam param) {
+                            param.setResult(true);
+                        }
+                    });
+                    status.getField("selfProbeStatus").set(null, "registered; callback not observed");
+                } catch (Throwable t) {
+                    status.getField("selfProbeStatus").set(null, "registration failed");
+                    log("MinMinGuard 3.1.4: self hook registration failed", t);
+                }
+            } catch (Throwable t) { log("MinMinGuard 3.1.4: self callback failed", t); }
             return;
         }
-        // Never modify package permissions or install hooks in system_server.
-        if ("android".equals(packageName) || "system".equals(packageName) || !lpparam.isFirstApplication) return;
         try {
-            XposedHelpers.findAndHookMethod(Application.class, "attach", Context.class, new XC_MethodHook() {
-                @Override
-                protected void afterHookedMethod(MethodHookParam param) {
-                    try {
-                        pref = new XSharedPreferences(MY_PACKAGE_NAME, Common.MOD_PREFS);
-                        pref.reload();
-                        if (!pref.getFile().canRead()) {
-                            XposedBridge.log("MinMinGuard: prefs unavailable for " + packageName + "; skipping hooks");
-                            return;
-                        }
-                        boolean enabled = isEnabled(pref, packageName);
-                        XposedBridge.log("MinMinGuard 3.1.3: policy readable; target " + packageName + " enabled=" + enabled);
-                        if (!enabled) return;
-                        Util.DEBUG = pref.getBoolean(Common.KEY_DEBUG_LOG, Util.DEBUG);
-                        Util.setCurrentApplication((Application) param.thisObject);
-                        ApiBlocking.handle(packageName, lpparam, param);
-                        appSpecific(packageName, lpparam);
-                        NameBlocking.nameBasedBlocking(packageName, lpparam);
-                        ActivityBlocking.blockInterstitialActivities(packageName, lpparam);
-                        if (pref.getBoolean(packageName + "_url", false)) UrlFiltering.removeWebViewAds(packageName, lpparam);
-                        XposedBridge.log("MinMinGuard 3.1.3: completed hook setup for " + packageName);
-                    } catch (Throwable t) {
-                        XposedBridge.log("MinMinGuard: " + packageName + ": " + t);
+            pref = getRemotePreferences(PolicySnapshot.GROUP);
+            if (pref == null || !pref.getBoolean(PolicySnapshot.READY, false)) {
+                log("MinMinGuard 3.1.4: no published remote policy; skipping " + packageName);
+                return;
+            }
+            boolean enabled = isEnabled(pref, packageName);
+            log("MinMinGuard 3.1.4: remote policy readable; target " + packageName + " enabled=" + enabled);
+            if (!enabled) return;
+            Util.DEBUG = pref.getBoolean(Common.KEY_DEBUG_LOG, Util.DEBUG);
+            // The 7244 release exposes a legacy LoadPackageParam with a
+            // CopyOnWriteArraySet constructor. Reuse the unchanged ad SDK hooks.
+            final LoadPackageParam lpparam = LoadPackageParam.class
+                .getConstructor(java.util.concurrent.CopyOnWriteArraySet.class)
+                .newInstance(new java.util.concurrent.CopyOnWriteArraySet<>());
+            lpparam.packageName = packageName;
+            lpparam.classLoader = loaded.getClassLoader();
+            lpparam.appInfo = loaded.getApplicationInfo();
+            lpparam.isFirstApplication = true;
+            // The previous build waited for Application.attach before installing
+            // the blockers. API 100 already supplies the target class loader;
+            // install directly, independently of that additional lifecycle hook.
+            final java.util.List<String> networks = ApiBlocking.install(packageName, lpparam);
+            try { appSpecific(packageName, lpparam); }
+            catch (Throwable t) { log("MinMinGuard 3.1.4: app-specific hooks failed", t); }
+            try { NameBlocking.nameBasedBlocking(packageName, lpparam); }
+            catch (Throwable t) { log("MinMinGuard 3.1.4: view hooks failed", t); }
+            try { ActivityBlocking.blockInterstitialActivities(packageName, lpparam); }
+            catch (Throwable t) { log("MinMinGuard 3.1.4: activity hooks failed", t); }
+            try {
+                if (pref.getBoolean(packageName + "_url", false)) UrlFiltering.removeWebViewAds(packageName, lpparam);
+            } catch (Throwable t) { log("MinMinGuard 3.1.4: URL hooks failed", t); }
+            log("MinMinGuard 3.1.4: hook registration attempted for " + packageName + "; SDK matches=" + networks.size());
+            // Optional lifecycle hook is now only for statistics/diagnostics.
+            try {
+                XposedHelpers.findAndHookMethod(Application.class, "attach", Context.class, new XC_MethodHook() {
+                    @Override protected void afterHookedMethod(MethodHookParam param) {
+                        log("MinMinGuard 3.1.4: Application.attach callback " + packageName);
+                        try {
+                            Application app = (Application) param.thisObject;
+                            Util.setCurrentApplication(app);
+                            for (String network : networks) Util.notifyAdNetwork(app, packageName, network);
+                        } catch (Throwable t) { log("MinMinGuard 3.1.4: stats initialization failed", t); }
                     }
-                }
-            });
-        } catch (Throwable t) {
-            XposedBridge.log("MinMinGuard: cannot hook Application.attach for " + packageName + ": " + t);
-        }
+                });
+                log("MinMinGuard 3.1.4: Application.attach hook registered " + packageName);
+            } catch (Throwable t) { log("MinMinGuard 3.1.4: optional stats hook failed", t); }
+        } catch (Throwable t) { log("MinMinGuard 3.1.4: target setup failed " + packageName, t); }
     }
 }

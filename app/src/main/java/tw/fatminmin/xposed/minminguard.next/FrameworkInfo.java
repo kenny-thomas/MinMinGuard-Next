@@ -41,7 +41,7 @@ public final class FrameworkInfo
     /** Best-effort name of the Xposed framework, e.g. "LSPosed", "Vector", "EdXposed". */
     public static String getFrameworkName(Context context)
     {
-        int version = getXposedVersion();
+        int version = RuntimeStatus.reportedApi > 0 ? RuntimeStatus.reportedApi : getXposedVersion();
         String name = null;
 
         if (isPackageInstalled(context, "org.lsposed.manager") ||

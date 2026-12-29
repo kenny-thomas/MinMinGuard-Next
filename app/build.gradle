@@ -26,8 +26,8 @@ android {
         applicationId "tw.fatminmin.xposed.minminguard.next"
         minSdk 21
         targetSdk 36
-        versionCode 76
-        versionName "3.1.3"
+        versionCode 77
+        versionName "3.1.4"
     }
 
     buildTypes {
@@ -47,6 +47,7 @@ android {
 
     buildFeatures {
         buildConfig true
+        aidl true
     }
 
     compileOptions {
@@ -66,6 +67,7 @@ dependencies {
     // LSPosed / Vector / Xposed at runtime. compileOnly only - the API classes must
     // NEVER be bundled into the module APK or they would shadow the framework's own.
     compileOnly files('libs/api-93.jar')
+    compileOnly project(':api100')
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'androidx.legacy:legacy-support-v4:1.0.0'
     implementation 'androidx.cardview:cardview:1.0.0'

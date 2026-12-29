@@ -42,6 +42,7 @@ public class MainFragment extends Fragment
         public void onClick(View v)
         {
             mModPref.edit().putString(Common.KEY_MODE, Common.getModeString(mMode)).apply();
+            tw.fatminmin.xposed.minminguard.next.RemotePolicy.schedule();
             adapter.notifyDataSetChanged();
             String[] titles = getResources().getStringArray(R.array.mode_array);
             String modeName = mMode.ordinal() < titles.length ? titles[mMode.ordinal()] : "";
@@ -123,10 +124,18 @@ public class MainFragment extends Fragment
         } else {
             mTxtXposedEnabled.setVisibility(View.GONE);
         }
-        String diagnostics = "MinMinGuard Next 3.1.3 (legacy)\n" + FrameworkInfo.describe(getActivity())
+        String diagnostics = "MinMinGuard Next 3.1.4 (API 100)\n" + FrameworkInfo.describe(getActivity())
                 + "\n" + RuntimeStatus.describe();
         mTxtRuntime.setText(diagnostics);
         mTxtRuntime.setTextIsSelectable(true);
+        mTxtRuntime.post(new Runnable() {
+            @Override public void run() {
+                if (!mTxtRuntime.isAttachedToWindow() || getActivity() == null) return;
+                mTxtRuntime.setText("MinMinGuard Next 3.1.4 (API 100)\n" + FrameworkInfo.describe(getActivity()) + "\n" + RuntimeStatus.describe());
+                mTxtXposedEnabled.setVisibility(RuntimeStatus.selfHookObserved ? View.GONE : View.VISIBLE);
+                mTxtRuntime.postDelayed(this, 1000);
+            }
+        });
 
         /* setup apply button (always visible; clicking re-applies this tab's mode) */
         mBtnMode.setOnClickListener(btnModeClick);

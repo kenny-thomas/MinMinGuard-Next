@@ -96,11 +96,8 @@ public final class ActivityBlocking
         /* User-defined prefixes from Settings -> Custom ad class prefixes. */
         try
         {
-            de.robv.android.xposed.XSharedPreferences pref =
-                    new de.robv.android.xposed.XSharedPreferences(
-                            tw.fatminmin.xposed.minminguard.next.Main.class.getPackage().getName(),
-                            Common.MOD_PREFS);
-            if (pref.getFile().canRead())
+            android.content.SharedPreferences pref = tw.fatminmin.xposed.minminguard.next.Main.getModPrefs();
+            if (pref != null)
             {
                 String user = pref.getString(Common.KEY_USER_BLOCK_PREFIXES, "");
                 if (user != null)

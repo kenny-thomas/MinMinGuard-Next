@@ -37,11 +37,8 @@ public final class NameBlocking
         userPrefixes = new java.util.ArrayList<>();
         try
         {
-            de.robv.android.xposed.XSharedPreferences pref =
-                    new de.robv.android.xposed.XSharedPreferences(
-                            tw.fatminmin.xposed.minminguard.next.Main.class.getPackage().getName(),
-                            tw.fatminmin.xposed.minminguard.next.Common.MOD_PREFS);
-            if (pref.getFile().canRead())
+            android.content.SharedPreferences pref = tw.fatminmin.xposed.minminguard.next.Main.getModPrefs();
+            if (pref != null)
             {
                 String user = pref.getString(tw.fatminmin.xposed.minminguard.next.Common.KEY_USER_BLOCK_PREFIXES, "");
                 if (user != null)

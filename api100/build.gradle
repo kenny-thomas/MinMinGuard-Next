@@ -1,0 +1,19 @@
+plugins { id 'java-library' }
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
+}
+
+// Exact 2023 API 100 declarations. The produced JAR is compile-only in :app.
+def sdk = System.getenv('ANDROID_HOME') ?: System.getenv('ANDROID_SDK_ROOT')
+if (!sdk && rootProject.file('local.properties').exists()) {
+    def props = new Properties()
+    rootProject.file('local.properties').withInputStream { props.load(it) }
+    sdk = props.getProperty('sdk.dir')
+}
+if (!sdk) throw new GradleException('Android SDK location is required')
+dependencies {
+    compileOnly files("${sdk}/platforms/android-36/android.jar")
+    compileOnly 'androidx.annotation:annotation-jvm:1.6.0'
+}

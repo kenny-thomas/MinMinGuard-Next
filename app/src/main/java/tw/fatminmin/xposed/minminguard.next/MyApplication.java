@@ -17,6 +17,8 @@ public class MyApplication extends Application
     public void onCreate()
     {
         super.onCreate();
+        RemotePolicy.local(this);
+        RemotePolicy.schedule();
         /* No wallpaper theming: the app always uses the red-tonal Material 3
            palette (color.xml / values-night) so the accent stays the same in
            light, dark, and system modes. Wallpaper colors made the accent
